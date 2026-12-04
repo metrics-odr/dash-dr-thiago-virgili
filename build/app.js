@@ -897,7 +897,8 @@ function updateTblToolsUI(){
 /* Mar04: considera TODOS os leads e TODO o gasto de todas as fontes de tráfego
    (sem filtrar por atribuição). Hoje só há Meta; quando vier google/tiktok/orgânico
    etc., já entram automaticamente. */
-function metaScope(ex){ let fL=[], fM=metaActive(), fS=[];   // 100% aba Meta Ads: sem cruzar com CRM/Vendas
+const isDRTV=r=>/drtv/i.test(r.camp||'');   // página Meta Ads: só campanhas com DRTV no nome (Visão Geral mostra tudo)
+function metaScope(ex){ let fL=[], fM=metaActive().filter(isDRTV), fS=[];   // 100% aba Meta Ads: sem cruzar com CRM/Vendas
   if(ex!=='C'&&STATE.mSelC.size){ fL=fL.filter(r=>STATE.mSelC.has(r.camp)); fM=fM.filter(r=>STATE.mSelC.has(r.camp)); fS=fS.filter(r=>STATE.mSelC.has(r.camp)); }
   if(ex!=='A'&&STATE.mSelA.size){ fL=fL.filter(r=>STATE.mSelA.has(r.adset)); fM=fM.filter(r=>STATE.mSelA.has(r.adset)); fS=fS.filter(r=>STATE.mSelA.has(r.adset)); }
   if(ex!=='D'&&STATE.mSelAd.size){ fL=fL.filter(r=>STATE.mSelAd.has(r.ad)); fM=fM.filter(r=>STATE.mSelAd.has(r.ad)); fS=fS.filter(r=>STATE.mSelAd.has(r.ad)); }
