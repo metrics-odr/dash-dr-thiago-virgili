@@ -33,7 +33,7 @@ do template `dash-mednexus`; só mudaram fontes de dados, rótulos e identidade 
 |-----|-----|---------|
 | Meta Ads | `316997495` | Day, Ad ID, Campaign Name, Ad Set Name, Ad Name, Amount Spent, Impressions, Link Clicks, Landing Page Views, Leads, Messaging Conversations Started, Checkouts Initiated, Purchases, Purchases Conversion Value, status…, Creative Instagram Permalink |
 | Conversas Iniciadas | `718101807` | Data (dd/mm/aaaa hh:mm:ss), entity_id, chat_id, contact_id, autor_id, Nome, Mensagem, Telefone, Agendado (SIM/NÃO), Status (etapa Kommo), Abrir Conversa (link Kommo) |
-| Agendamentos | `439827908` | Data, Nome, Telefone, entity_id (= id do lead no Kommo) |
+| Agendamentos | `439827908` | Data, Nome, Telefone, entity_id (= id do lead no Kommo) + (opcionais, gravadas pelo n8n) **Origem** ("Tráfego Pago"), **Campanha (Meta)**, **Conjunto (Meta)**, **Anúncio (Meta)**. Origem = Tráfego Pago marca o agendamento como do tráfego pago mesmo sem a mensagem padrão (`o=1`) e a página Agendamentos mostra campanha · anúncio |
 | Vendas | *futura* | definir `GID_SALES` em `build/build.py` (Data · Faturamento · Receita) |
 
 Export CSV: `https://docs.google.com/spreadsheets/d/<ID>/export?format=csv&gid=<GID>`.

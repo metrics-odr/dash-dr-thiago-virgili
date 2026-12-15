@@ -349,8 +349,9 @@ def is_trafego(msg):
 def process(conversas_rows, meta_rows, agend_rows, sales_rows):
     # ---------------- Agendamentos ----------------
     aheader = agend_rows[0] if agend_rows else []
-    aidx = header_index(aheader, {"date": ["data"], "name": ["nome"], "phone": ["telefone"], "entity": ["entity_id", "entity"]},
-                        {"date": 0, "name": 1, "phone": 2, "entity": 3})
+    aidx = header_index(aheader, {"date": ["data"], "name": ["nome"], "phone": ["telefone"], "entity": ["entity_id", "entity"],
+                         "orig": ["origem"], "acamp": ["campanha (meta)"], "aadset": ["conjunto (meta)"], "aad": ["anuncio (meta)"]},
+                        {"date": 0, "name": 1, "phone": 2, "entity": 3, "orig": None, "acamp": None, "aadset": None, "aad": None})
     ags = []          # agendamentos unicos: {d, name, phone(canon), entity}
     seen_ag = set()
     for row in agend_rows[1:]:
@@ -364,7 +365,12 @@ def process(conversas_rows, meta_rows, agend_rows, sales_rows):
         if key in seen_ag:
             continue
         seen_ag.add(key)
-        ags.append({"d": d, "name": r["name"], "phone": canon_phone(r["phone"]), "entity": r["entity"], "used": False})
+        # Atribuicao gravada pelo n8n (cruzamento reverso Meta x agendamento): Origem = "Trafego Pago"
+        # + Campanha/Conjunto/Anuncio (Meta). Vazio = nao identificado (nunca inferir).
+        pago = len(row) > 0 and "trafego" in norm(cell(row, aidx.get("orig")))
+        ags.append({"d": d, "name": r["name"], "phone": canon_phone(r["phone"]), "entity": r["entity"], "used": False,
+                    "pago": pago, "camp": cell(row, aidx.get("acamp")) if pago else "",
+                    "adset": cell(row, aidx.get("aadset")) if pago else "", "ad": cell(row, aidx.get("aad")) if pago else ""})
     ag_by_entity = {a["entity"]: a for a in ags if a["entity"]}
     ag_by_phone = {a["phone"]: a for a in ags if a["phone"]}
 
@@ -408,11 +414,13 @@ def process(conversas_rows, meta_rows, agend_rows, sales_rows):
             "src": "org",                        # CRM nao informa campanha/anuncio
             "plat": "Agendado" if agendado else "Não agendado",
             "camp": "(sem campanha)", "adset": "(sem conjunto)", "ad": "(sem anúncio)",
+            "acamp": ag["camp"] if ag else "", "aadset": ag["adset"] if ag else "", "aad": ag["ad"] if ag else "",
             "prof": WEEKDAYS[dt.weekday()],      # dia da semana da conversa
             "bucket": status,                    # etapa do funil no Kommo
             "q": 1 if agendado else 0,           # q = AGENDAMENTO (coluna "MQL" do motor)
             "c": consulta,
-            "o": 1 if is_trafego(r["msg"]) else 0,   # 1 = origem Trafego Pago (mensagem padrao do anuncio)
+            # 1 = origem Trafego Pago: mensagem padrao do anuncio OU agendamento atribuido ao Meta (aba Agendamentos)
+            "o": 1 if (is_trafego(r["msg"]) or (ag and ag["pago"])) else 0,
             "lk": r["link"] if r["link"].startswith("http") else (KOMMO_LEAD_URL + kid if kid else ""),
             "agd": ag["d"] if ag else "",        # data registrada na aba Agendamentos
             "utm": 0,
@@ -433,6 +441,7 @@ def process(conversas_rows, meta_rows, agend_rows, sales_rows):
                 "d": l["agd"], "src": l["src"], "plat": "Agendado",
                 "camp": l["camp"], "adset": l["adset"], "ad": l["ad"],
                 "prof": WEEKDAYS[datetime.strptime(l["agd"], "%Y-%m-%d").weekday()],
+                "acamp": l.get("acamp", ""), "aadset": l.get("aadset", ""), "aad": l.get("aad", ""),
                 "bucket": l["bucket"], "q": 1, "c": l["c"], "o": l["o"], "utm": 0, "x": 1,
                 "lk": l["lk"], "agd": l["agd"], "nm": l["nm"], "em": l["em"], "ph": l["ph"],
             })
@@ -448,6 +457,8 @@ def process(conversas_rows, meta_rows, agend_rows, sales_rows):
             "d": a["d"], "src": "org", "plat": "Agendado",
             "camp": "(sem campanha)", "adset": "(sem conjunto)", "ad": "(sem anúncio)",
             "prof": WEEKDAYS[datetime.strptime(a["d"], "%Y-%m-%d").weekday()],
+            "acamp": a["camp"], "aadset": a["adset"], "aad": a["ad"],
+            "o": 1 if a["pago"] else 0,
             "bucket": "Agendado (sem conversa no CRM)", "q": 1, "c": 0, "utm": 0, "x": 1,   # x=1: nao conta como conversa nova
             "lk": (KOMMO_LEAD_URL + a["entity"]) if a["entity"] else "", "agd": a["d"],
             "nm": first_last_initial(clean_name(a["name"])) if a["name"] else "—",
