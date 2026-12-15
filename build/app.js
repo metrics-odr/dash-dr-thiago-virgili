@@ -308,7 +308,9 @@ function toggleSet(set,key,ctrl,others){
 /* Verba mensal do Meta Ads (R$) digitada pelo usuário — salva em localStorage (dt_budget).
    Pace ideal = (verba − gasto já realizado no mês) ÷ dias restantes do mês (hoje incluso):
    quanto precisa gastar por dia daqui pra frente para fechar exatamente na verba. */
-function loadBudget(){ try{ const v=parseFloat(localStorage.getItem('dt_budget')); return isFinite(v)&&v>0?v:null; }catch(e){ return null; } }
+function loadBudget(){ let v=null; try{ v=parseFloat(localStorage.getItem('dt_budget')); }catch(e){}
+  if(!(isFinite(v)&&v>0)) v=parseFloat(B.verba_mensal);   // padrão: build/config.json (valem p/ todos); localStorage = simulação local
+  return isFinite(v)&&v>0?v:null; }
 let BUDGET = loadBudget();
 function paceInfo(){
   if(BUDGET==null) return null;
@@ -1150,7 +1152,7 @@ document.getElementById('refreshBtn').addEventListener('click',function(){ this.
   inp.addEventListener('input',refreshInfo);
   inp.addEventListener('keydown',e=>{ if(e.key==='Enter') document.getElementById('budgetSave').click(); if(e.key==='Escape') close(); });
   document.getElementById('budgetCancel').addEventListener('click',close);
-  document.getElementById('budgetClear').addEventListener('click',()=>{ BUDGET=null; try{localStorage.removeItem('dt_budget');}catch(e){} renderBudgetBtn(); close(); renderAll(); });
+  document.getElementById('budgetClear').addEventListener('click',()=>{ try{localStorage.removeItem('dt_budget');}catch(e){} BUDGET=loadBudget(); renderBudgetBtn(); close(); renderAll(); });
   document.getElementById('budgetSave').addEventListener('click',()=>{ BUDGET=parse(); try{ BUDGET==null?localStorage.removeItem('dt_budget'):localStorage.setItem('dt_budget',String(BUDGET)); }catch(e){} renderBudgetBtn(); close(); renderAll(); });
   renderBudgetBtn();
 })();

@@ -536,6 +536,7 @@ def process(conversas_rows, meta_rows, agend_rows, sales_rows):
             "date_min": dates[0] if dates else None,
             "date_max": dates[-1] if dates else None,
             "tax_factor": TAX_FACTOR,
+            "verba_mensal": load_config().get("verba_mensal_meta"),
             "sample_min_spend": SAMPLE_MIN_SPEND,
             "sample_min_mqls": SAMPLE_MIN_MQLS,
             "top_ads_n": TOP_ADS_N,
@@ -575,6 +576,15 @@ def load_briefings(path: str) -> dict:
 # --------------------------------------------------------------------------- #
 # Render
 # --------------------------------------------------------------------------- #
+def load_config():
+    """build/config.json — parâmetros editáveis direto no GitHub (ex.: verba mensal do Meta Ads)."""
+    try:
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "config.json"), encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return {}
+
+
 def render(data, template_path):
     # A dashboard e montada a partir de arquivos separados (visual x logica):
     #   template.html          -> esqueleto HTML (placeholders __STYLES__/__APP_JS__)
