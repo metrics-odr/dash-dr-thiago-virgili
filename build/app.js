@@ -304,6 +304,31 @@ function toggleSet(set,key,ctrl,others){
   if(others) others.forEach(s=>s.clear());
 }
 
+/* ---------------- Verba mensal & Pace ideal ---------------- */
+/* Verba mensal do Meta Ads (R$) digitada pelo usuário — salva em localStorage (dt_budget).
+   Pace ideal = (verba − gasto já realizado no mês) ÷ dias restantes do mês (hoje incluso):
+   quanto precisa gastar por dia daqui pra frente para fechar exatamente na verba. */
+function loadBudget(){ try{ const v=parseFloat(localStorage.getItem('dt_budget')); return isFinite(v)&&v>0?v:null; }catch(e){ return null; } }
+let BUDGET = loadBudget();
+function paceInfo(){
+  if(BUDGET==null) return null;
+  const [y,m,d]=TODAY.split('-').map(Number);
+  const ym=TODAY.slice(0,7), nDias=new Date(y,m,0).getDate();
+  const gasto=META.filter(r=>r.d&&r.d.slice(0,7)===ym&&isDRTV(r)).reduce((a,r)=>a+(r.sp||0),0)*taxf();
+  const restDias=nDias-d+1, restante=BUDGET-gasto;
+  return {gasto, restante, restDias, nDias, pace:restDias>0?Math.max(0,restante)/restDias:null,
+          plano:BUDGET/nDias, pctUsado:gasto/BUDGET};
+}
+function paceSec(){
+  const p=paceInfo();
+  if(!p) return ['Pace ideal','<a href="#" class="pace-set" onclick="document.getElementById(\'budgetBtn\').click();return false">definir verba</a>'];
+  return ['Pace ideal', p.restante<=0?'verba esgotada':brl(p.pace)+'/dia'];
+}
+function renderBudgetBtn(){
+  const b=document.getElementById('budgetBtn'); if(!b) return;
+  b.innerHTML='<span class="bud-ic">💰</span> '+(BUDGET==null?'Definir verba mensal':'Meta '+brl(BUDGET)+'/mês')+' <span class="period-caret">▾</span>';
+}
+
 /* ---------------- funil ---------------- */
 function funnelHTML(steps){ return steps.map(s=>`
     <div class="step ${s[3]?'na':''} ${s[4]||''}"><div class="step-main"><div class="m-label">${s[0]}</div><div class="m-val">${s[1]}</div></div>
@@ -507,7 +532,7 @@ const NA='<span class="na-tag">sem dado</span>';
 function funnelSteps(t,dv,crm){
   const s=salesOf(t), g=dv.gasto;
   return [
-    ['Gasto Total', brl(g), [], false, 'hl-gasto'],
+    ['Gasto Total', brl(g), [paceSec()], false, 'hl-gasto'],
     ['Impressões', intf(t.im), [null,['CPM',brl(dv.cpm)]]],
     ['Cliques', intf(t.cl), [['CTR',pct(dv.ctr)],['CPC',brl(dv.cpc)]]],
     ['Conversas Totais', intf(t.msgs), [['Msg/Clique',pct(t.cl?t.msgs/t.cl:null)],['CPL-T',brl(dv.cplt)]]],
@@ -1108,6 +1133,27 @@ document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&ppIsOpen()) ppClos
 document.getElementById('clearBtn').addEventListener('click',()=>{ STATE.mSelC.clear();STATE.mSelA.clear();STATE.mSelAd.clear();STATE.selDays.clear();
   STATE.mSearchC='';STATE.mSearchA='';STATE.mSearchD=''; applyPreset('mes'); });
 document.getElementById('refreshBtn').addEventListener('click',function(){ this.classList.add('loading'); location.href=location.pathname+'?t='+Date.now()+location.hash; });
+
+
+/* popover da verba mensal */
+(function wireBudget(){
+  const btn=document.getElementById('budgetBtn'), pop=document.getElementById('budgetPop'), inp=document.getElementById('budgetInput'), info=document.getElementById('budgetInfo');
+  if(!btn||!pop) return;
+  const parse=()=>{ const s=(inp.value||'').trim().replace(/\./g,'').replace(',','.'); const n=parseFloat(s); return isFinite(n)&&n>0?n:null; };
+  const refreshInfo=()=>{ const keep=BUDGET; BUDGET=parse(); const p=paceInfo(); BUDGET=keep;
+    info.innerHTML=p?`Realizado no mês: <b>${brl(p.gasto)}</b> (${pct(p.pctUsado)} da verba)<br>Restante: <b>${brl(Math.max(0,p.restante))}</b> em <b>${p.restDias}</b> dia${p.restDias>1?'s':''}<br>Pace ideal: <b>${p.restante>0?brl(p.pace)+'/dia':'verba esgotada'}</b> · plano linear ${brl(p.plano)}/dia`:'Informe a verba para ver o pace.'; };
+  const open=()=>{ inp.value=BUDGET==null?'':nf2.format(BUDGET); refreshInfo(); pop.hidden=false; setTimeout(()=>inp.focus(),0); };
+  const close=()=>{ pop.hidden=true; };
+  btn.addEventListener('click',e=>{ e.stopPropagation(); pop.hidden?open():close(); });
+  pop.addEventListener('click',e=>e.stopPropagation());
+  document.addEventListener('click',close);
+  inp.addEventListener('input',refreshInfo);
+  inp.addEventListener('keydown',e=>{ if(e.key==='Enter') document.getElementById('budgetSave').click(); if(e.key==='Escape') close(); });
+  document.getElementById('budgetCancel').addEventListener('click',close);
+  document.getElementById('budgetClear').addEventListener('click',()=>{ BUDGET=null; try{localStorage.removeItem('dt_budget');}catch(e){} renderBudgetBtn(); close(); renderAll(); });
+  document.getElementById('budgetSave').addEventListener('click',()=>{ BUDGET=parse(); try{ BUDGET==null?localStorage.removeItem('dt_budget'):localStorage.setItem('dt_budget',String(BUDGET)); }catch(e){} renderBudgetBtn(); close(); renderAll(); });
+  renderBudgetBtn();
+})();
 
 /* painel de Metas & parâmetros — edita ao vivo, salva em localStorage e recolore
    as tabelas de anúncio (sem re-renderizar os gráficos) */

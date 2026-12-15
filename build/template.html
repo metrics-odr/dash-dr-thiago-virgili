@@ -58,6 +58,19 @@
           </div>
         </div>
       </div>
+      <div class="period-picker" id="budgetPicker">
+        <button class="btn period-btn" id="budgetBtn" aria-haspopup="true">💰 Definir verba mensal</button>
+        <div class="period-pop budget-pop" id="budgetPop" hidden>
+          <div class="bud-body">
+            <label class="bud-lbl" for="budgetInput">Meta de investimento mensal (Meta Ads)</label>
+            <div class="bud-field"><span>R$</span><input id="budgetInput" inputmode="decimal" placeholder="0,00" autocomplete="off"></div>
+            <div class="bud-info" id="budgetInfo"></div>
+          </div>
+          <div class="pp-foot"><div></div><div class="pp-actions">
+            <button class="btn" id="budgetClear">Limpar</button><button class="btn" id="budgetCancel">Cancelar</button><button class="btn primary" id="budgetSave">Salvar</button>
+          </div></div>
+        </div>
+      </div>
       <button class="btn" id="clearBtn">Remover Filtros</button>
       <div class="sep"></div>
       <div class="tax-toggle on" id="taxToggle"><div class="toggle-track"><div class="toggle-thumb"></div></div><span class="toggle-label">Imposto Meta</span></div>
