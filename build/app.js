@@ -976,22 +976,31 @@ function renderMeta(){
     {key:'dim',label:'',type:'dim',band:'l'},{key:'gasto',label:'Gasto',type:'brl',band:'l',heat:'gasto'},
     {key:'cpm',label:'CPM',type:'brl'},{key:'ctr',label:'CTR',type:'pct'},{key:'cl',label:'Cliques',type:'int'},
     {key:'leads',label:'Conversas',type:'int',heat:'leads'},{key:'cpl',label:'CPL',type:'brl',heat:'cpl',heatInv:true},
+    {key:'consultas',label:'Consultas',type:'int',heat:'leads'},
   ];
-  function hierRows(map,search){ return Object.entries(map)
+  hcols.forEach((c,i)=>{ if(i>1) c.w=100; });   // métricas estreitas p/ Consultas caber sem rolagem
+  /* Consultas agendadas = agendamentos com atribuição Meta gravada pelo n8n (acamp/aadset/aad).
+     Sem atribuição não entra (nunca inferir). Data = data do agendamento. */
+  const agd=leadsActive().filter(l=>l.q&&l.acamp&&isDRTV({camp:l.acamp}));
+  function agScope(ex){ return agd.filter(l=>[['C',STATE.mSelC,'acamp'],['A',STATE.mSelA,'aadset'],['D',STATE.mSelAd,'aad']]
+    .every(([dim,set,f])=>ex===dim||!set.size||[...set].some(v=>norm(v)===norm(l[f]||'')))); }
+  const agCount=(list,f,k)=>list.filter(l=>norm(l[f]||'')===norm(k)).length;
+  function hierRows(map,search,list,field){ return Object.entries(map)
     .filter(([k])=>!isNoAttrib(k)&&(!search||norm(k).includes(norm(search))))
     .map(([k,a])=>{const d=derive(a);
-    return {k, cells:{dim:k,gasto:d.gasto,cpm:d.cpm,ctr:d.ctr,cl:a.cl,leads:a.leads,cpl:d.cpl}};}); }
-  function totRowOf(tt){const d=derive(tt);return{dim:null,gasto:d.gasto,cpm:d.cpm,ctr:d.ctr,cl:tt.cl,leads:tt.leads,cpl:d.cpl};}
+    return {k, cells:{dim:k,gasto:d.gasto,cpm:d.cpm,ctr:d.ctr,cl:a.cl,leads:a.leads,cpl:d.cpl,consultas:agCount(list,field,k)}};}); }
+  function totRowOf(tt,list){const d=derive({...tt,leads:tt.msgs});   // conversas = Meta (msgs), como nas linhas
+    return{dim:null,gasto:d.gasto,cpm:d.cpm,ctr:d.ctr,cl:tt.cl,leads:tt.msgs,cpl:d.cpl,consultas:list.length};}
   const Sc=metaScope('C'), Sa=metaScope('A'), Sd=metaScope('D');
   const aggC=buildAgg(Sc.fL,Sc.fM,Sc.fS,'camp'), aggA=buildAgg(Sa.fL,Sa.fM,Sa.fS,'adset'), aggD=buildAgg(Sd.fL,Sd.fM,Sd.fS,'ad');
   // Tabelas hierárquicas: NÃO usam "fit" — a dimensão (campanha/conjunto/anúncio)
   // tem largura automática p/ caber o nome INTEIRO por padrão, nunca quebra linha,
   // é redimensionável (arrastar borda) e 2 cliques na borda auto-ajusta (Sheets/Looker).
-  renderTable({id:'tCamp', center:true, cols:hcols.map((c,i)=>i===0?{...c,label:'Campanha'}:c), rows:hierRows(aggC,STATE.mSearchC), total:totRowOf(totals(Sc.fL,Sc.fM,Sc.fS)),
+  renderTable({id:'tCamp', center:true, cols:hcols.map((c,i)=>i===0?{...c,label:'Campanha'}:c), rows:hierRows(aggC,STATE.mSearchC,agScope('C'),'acamp'), total:totRowOf(totals(Sc.fL,Sc.fM,Sc.fS),agScope('C')),
     selectable:true, selSet:STATE.mSelC, onSelect:(k,e)=>selDim('C',k,e&&(e.ctrlKey||e.metaKey))});
-  renderTable({id:'tAdset', center:true, cols:hcols.map((c,i)=>i===0?{...c,label:'Conjunto',big:true}:c), rows:hierRows(aggA,STATE.mSearchA), total:totRowOf(totals(Sa.fL,Sa.fM,Sa.fS)),
+  renderTable({id:'tAdset', center:true, cols:hcols.map((c,i)=>i===0?{...c,label:'Conjunto',big:true}:c), rows:hierRows(aggA,STATE.mSearchA,agScope('A'),'aadset'), total:totRowOf(totals(Sa.fL,Sa.fM,Sa.fS),agScope('A')),
     selectable:true, selSet:STATE.mSelA, onSelect:(k,e)=>selDim('A',k,e&&(e.ctrlKey||e.metaKey))});
-  renderTable({id:'tAd', center:true, cols:hcols.map((c,i)=>i===0?{...c,label:'Anúncio'}:c), rows:hierRows(aggD,STATE.mSearchD), total:totRowOf(totals(Sd.fL,Sd.fM,Sd.fS)),
+  renderTable({id:'tAd', center:true, cols:hcols.map((c,i)=>i===0?{...c,label:'Anúncio'}:c), rows:hierRows(aggD,STATE.mSearchD,agScope('D'),'aad'), total:totRowOf(totals(Sd.fL,Sd.fM,Sd.fS),agScope('D')),
     selectable:true, selSet:STATE.mSelAd, onSelect:(k,e)=>selDim('D',k,e&&(e.ctrlKey||e.metaKey))});
   updateTblToolsUI();
 
