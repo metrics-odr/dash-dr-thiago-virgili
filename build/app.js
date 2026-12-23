@@ -977,9 +977,9 @@ function renderMeta(){
     {key:'cpm',label:'CPM',type:'brl'},{key:'im',label:'Impressões',type:'int'},{key:'ctr',label:'CTR',type:'pct'},
     {key:'cl',label:'Cliques',type:'int'},{key:'txmsg',label:'Tx MSG',type:'pct'},
     {key:'leads',label:'Conversas',type:'int',heat:'leads'},{key:'cpl',label:'CPL',type:'brl',heat:'cpl',heatInv:true},
-    {key:'txagd',label:'Tx AGD',type:'pct'},{key:'consultas',label:'Consultas',type:'int',heat:'leads'},
-    {key:'cac',label:'CAC',type:'brl'},
-    {key:'fat',label:'Fat',type:'brl'},{key:'roas',label:'ROAS',type:'num'},
+    {key:'txagd',label:'Tx AGD',type:'pct'},{key:'consultas',label:'Consultas',type:'int',heat:'mqls'},
+    {key:'cac',label:'CAC',type:'brl',heat:'cac',heatInv:true},
+    {key:'fat',label:'Fat',type:'brl'},{key:'roas',label:'ROAS',type:'num',heat:'roas'},
   ];
   hcols.forEach((c,i)=>{ if(i>1) c.w=84; });
   /* Consultas agendadas = agendamentos com atribuição Meta gravada pelo n8n (acamp/aadset/aad).
