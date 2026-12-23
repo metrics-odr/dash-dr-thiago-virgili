@@ -543,6 +543,7 @@ def process(conversas_rows, meta_rows, agend_rows, sales_rows):
             "date_max": dates[-1] if dates else None,
             "tax_factor": TAX_FACTOR,
             "verba_mensal": load_config().get("verba_mensal_meta"),
+            "valor_consulta": load_config().get("valor_consulta"),
             "sample_min_spend": SAMPLE_MIN_SPEND,
             "sample_min_mqls": SAMPLE_MIN_MQLS,
             "top_ads_n": TOP_ADS_N,

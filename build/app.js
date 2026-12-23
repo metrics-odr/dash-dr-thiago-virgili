@@ -978,38 +978,36 @@ function renderMeta(){
     {key:'cl',label:'Cliques',type:'int'},{key:'txmsg',label:'Tx MSG',type:'pct'},
     {key:'leads',label:'Conversas',type:'int',heat:'leads'},{key:'cpl',label:'CPL',type:'brl',heat:'cpl',heatInv:true},
     {key:'txagd',label:'Tx AGD',type:'pct'},{key:'consultas',label:'Consultas',type:'int',heat:'leads'},
-    {key:'cpconsulta',label:'Custo/Consulta',type:'brl'},{key:'cac',label:'CAC',type:'brl'},
+    {key:'cac',label:'CAC',type:'brl'},
     {key:'fat',label:'Fat',type:'brl'},{key:'roas',label:'ROAS',type:'num'},
   ];
-  hcols.forEach((c,i)=>{ if(i>1) c.w=c.key==='cpconsulta'?112:84; });
+  hcols.forEach((c,i)=>{ if(i>1) c.w=84; });
   /* Consultas agendadas = agendamentos com atribuição Meta gravada pelo n8n (acamp/aadset/aad).
      Sem atribuição não entra (nunca inferir). Data = data do agendamento. */
   const agd=leadsActive().filter(l=>l.q&&l.acamp&&isDRTV({camp:l.acamp}));
   function agScope(ex){ return agd.filter(l=>[['C',STATE.mSelC,'acamp'],['A',STATE.mSelA,'aadset'],['D',STATE.mSelAd,'aad']]
     .every(([dim,set,f])=>ex===dim||!set.size||[...set].some(v=>norm(v)===norm(l[f]||'')))); }
   const agCount=(list,f,k)=>list.filter(l=>norm(l[f]||'')===norm(k)).length;
-  /* Vendas só entram se a aba de Compras trouxer a campanha (sem atribuição = fora desta página). */
-  const vds=salesActive().filter(isDRTV);
-  function vdScope(ex){ return vds.filter(r=>[['C',STATE.mSelC,'camp'],['A',STATE.mSelA,'adset'],['D',STATE.mSelAd,'ad']]
-    .every(([dim,set,f])=>ex===dim||!set.size||set.has(r[f]))); }
   // métricas derivadas, iguais nas linhas e no Total Geral (conversas = Meta)
-  function hCells(dim,a,conv,consultas){ const d=derive({...a,leads:conv}), g=d.gasto;
+  // CAC = gasto ÷ consultas; Fat = consultas × valor_consulta (build/config.json); ROAS = Fat ÷ gasto
+  const vc=B.valor_consulta||0;
+  function hCells(dim,a,conv,consultas){ const d=derive({...a,leads:conv}), g=d.gasto, fat=vc?consultas*vc:null;
     return {dim,gasto:g,cpm:d.cpm,im:a.im,ctr:d.ctr,cl:a.cl,txmsg:a.cl?conv/a.cl:null,leads:conv,cpl:d.cpl,
-      txagd:conv?consultas/conv:null,consultas,cpconsulta:consultas&&g?g/consultas:null,cac:d.cac,fat:d.fat,roas:d.roas}; }
+      txagd:conv?consultas/conv:null,consultas,cac:consultas&&g?g/consultas:null,fat,roas:fat!=null&&g?fat/g:null}; }
   function hierRows(map,search,list,field){ return Object.entries(map)
-    .filter(([k,a])=>!isNoAttrib(k)&&(a.sp||a.leads||a.vendas)&&(!search||norm(k).includes(norm(search))))
+    .filter(([k,a])=>!isNoAttrib(k)&&(a.sp||a.leads)&&(!search||norm(k).includes(norm(search))))
     .map(([k,a])=>({k, cells:hCells(k,a,a.leads,agCount(list,field,k))})); }
   function totRowOf(tt,list){ return hCells(null,tt,tt.msgs,list.length); }
   const Sc=metaScope('C'), Sa=metaScope('A'), Sd=metaScope('D');
-  const aggC=buildAgg(Sc.fL,Sc.fM,vdScope('C'),'camp'), aggA=buildAgg(Sa.fL,Sa.fM,vdScope('A'),'adset'), aggD=buildAgg(Sd.fL,Sd.fM,vdScope('D'),'ad');
+  const aggC=buildAgg(Sc.fL,Sc.fM,Sc.fS,'camp'), aggA=buildAgg(Sa.fL,Sa.fM,Sa.fS,'adset'), aggD=buildAgg(Sd.fL,Sd.fM,Sd.fS,'ad');
   // Tabelas hierárquicas: NÃO usam "fit" — a dimensão (campanha/conjunto/anúncio)
   // tem largura automática p/ caber o nome INTEIRO por padrão, nunca quebra linha,
   // é redimensionável (arrastar borda) e 2 cliques na borda auto-ajusta (Sheets/Looker).
-  renderTable({id:'tCamp', center:true, cols:hcols.map((c,i)=>i===0?{...c,label:'Campanha'}:c), rows:hierRows(aggC,STATE.mSearchC,agScope('C'),'acamp'), total:totRowOf(totals(Sc.fL,Sc.fM,vdScope('C')),agScope('C')),
+  renderTable({id:'tCamp', center:true, cols:hcols.map((c,i)=>i===0?{...c,label:'Campanha'}:c), rows:hierRows(aggC,STATE.mSearchC,agScope('C'),'acamp'), total:totRowOf(totals(Sc.fL,Sc.fM,Sc.fS),agScope('C')),
     selectable:true, selSet:STATE.mSelC, onSelect:(k,e)=>selDim('C',k,e&&(e.ctrlKey||e.metaKey))});
-  renderTable({id:'tAdset', center:true, cols:hcols.map((c,i)=>i===0?{...c,label:'Conjunto',big:true}:c), rows:hierRows(aggA,STATE.mSearchA,agScope('A'),'aadset'), total:totRowOf(totals(Sa.fL,Sa.fM,vdScope('A')),agScope('A')),
+  renderTable({id:'tAdset', center:true, cols:hcols.map((c,i)=>i===0?{...c,label:'Conjunto',big:true}:c), rows:hierRows(aggA,STATE.mSearchA,agScope('A'),'aadset'), total:totRowOf(totals(Sa.fL,Sa.fM,Sa.fS),agScope('A')),
     selectable:true, selSet:STATE.mSelA, onSelect:(k,e)=>selDim('A',k,e&&(e.ctrlKey||e.metaKey))});
-  renderTable({id:'tAd', center:true, cols:hcols.map((c,i)=>i===0?{...c,label:'Anúncio'}:c), rows:hierRows(aggD,STATE.mSearchD,agScope('D'),'aad'), total:totRowOf(totals(Sd.fL,Sd.fM,vdScope('D')),agScope('D')),
+  renderTable({id:'tAd', center:true, cols:hcols.map((c,i)=>i===0?{...c,label:'Anúncio'}:c), rows:hierRows(aggD,STATE.mSearchD,agScope('D'),'aad'), total:totRowOf(totals(Sd.fL,Sd.fM,Sd.fS),agScope('D')),
     selectable:true, selSet:STATE.mSelAd, onSelect:(k,e)=>selDim('D',k,e&&(e.ctrlKey||e.metaKey))});
   updateTblToolsUI();
 
