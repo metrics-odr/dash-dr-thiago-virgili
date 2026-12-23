@@ -52,7 +52,8 @@ Linhas "deslocadas" (células vazias omitidas) são lidas ancoradas na direita (
   Agendamentos sem conversa viram lead extra (`bucket` "Agendado (sem conversa no CRM)", link montado por `KOMMO_LEAD_URL`+entity_id).
 - `leads[].c` = **Consulta** (Status do CRM contém "consulta", ex. "4. Consulta Paga") → JS `reunioes`.
 - **Página Captura Meta Ads e tabelas Campanha/Conjunto/Anúncio = 100% aba Meta Ads**, sem cruzar
-  (`metaScope` zera `fL`/`fS`; Conversas = `ml`; só Gasto, CPM, CTR, Cliques, Conversas, CPL; gráficos só CPL).
+  (`metaScope` zera `fL`/`fS`; Conversas = `ml`; Gasto, CPM, CTR, Cliques, Conversas, CPL; gráficos só CPL).
+  Única exceção: coluna **Consultas agendadas** = agendamentos com Campanha/Conjunto/Anúncio (Meta) da aba Agendamentos.
 - **Página Agendamentos** (`renderAgenda`): lista cada agendamento com link **Abrir conversa** (`leads[].lk`) para auditoria no CRM.
 - Vendas/Faturamento/ROAS/CAC = "-" até a aba de Vendas existir (`GID_SALES`).
 - Sem Page Views/ConvLP/Checkouts (campanhas de mensagem).
