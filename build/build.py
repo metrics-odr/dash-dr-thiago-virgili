@@ -505,12 +505,17 @@ def process(conversas_rows, meta_rows, agend_rows, sales_rows):
 
     # ---------------- Vendas (FUTURA aba) ----------------
     # Quando GID_SALES existir: colunas esperadas Data · Nome · Telefone · Faturamento · Receita.
-    # Sem atribuicao de anuncio (o CRM nao a traz): a venda entra nos totais como "(sem campanha)".
+    # Atribuicao: colunas opcionais Campanha/Conjunto/Anuncio. Vazio ou "nao encontrado" = sem atribuicao
+    # (entra nos totais como "(sem campanha)"; nunca inferir).
     sales = []
     if sales_rows:
         sheader = sales_rows[0]
-        sidx = header_index(sheader, {"date": ["data"], "fat": ["faturamento", "valor"], "receita": ["receita"]},
-                            {"date": 0, "fat": 3, "receita": 4})
+        sidx = header_index(sheader, {"date": ["data"], "fat": ["faturamento", "valor"], "receita": ["receita"],
+                                     "camp": ["campanha"], "adset": ["conjunto"], "ad": ["anuncio"]},
+                            {"date": 0, "fat": 3, "receita": 4, "camp": None, "adset": None, "ad": None})
+        def attrib(row, key, empty):
+            v = cell(row, sidx[key])
+            return empty if not v or norm(v) == "nao encontrado" else v
         for row in sales_rows[1:]:
             if not any((c or "").strip() for c in row):
                 continue
@@ -518,8 +523,9 @@ def process(conversas_rows, meta_rows, agend_rows, sales_rows):
             if not d:
                 continue
             fat = to_float(cell(row, sidx["fat"]))
-            sales.append({"d": d, "src": "org", "camp": "(sem campanha)", "adset": "(sem conjunto)",
-                          "ad": "(sem anúncio)", "vendas": 1, "fat": round(fat, 2),
+            sales.append({"d": d, "src": "org", "camp": attrib(row, "camp", "(sem campanha)"),
+                          "adset": attrib(row, "adset", "(sem conjunto)"),
+                          "ad": attrib(row, "ad", "(sem anúncio)"), "vendas": 1, "fat": round(fat, 2),
                           "receita": round(to_float(cell(row, sidx["receita"])) or fat, 2)})
 
     unify_names(meta, leads, sales, ad_links)
